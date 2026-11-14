@@ -4,7 +4,7 @@ import jakarta.persistence.*; //Används för Jakarta Persistence = JPA (Java Pe
 
 @Entity //talar om för Hibernate att klassen motsvarar en tabell i databasen
 //Tabellnamn i databasen
-@Table(name = "bilmodell", uniqueConstraints = @UniqueConstraint(columnNames = {"marke", "modell"}))
+@Table(name = "bilmodell", uniqueConstraints = @UniqueConstraint(columnNames = {"marke", "modell", "motorbeteckning"}))
 public class Bilmodell {
 
     @Id
@@ -17,12 +17,21 @@ public class Bilmodell {
     @Column(name = "modell", nullable = false, length = 50)
     private String modell;
 
+    @Column(name = "motorbeteckning", nullable = false, length = 30)
+    private String motorbeteckning;
+
+    @Column(name = "drivmedel", nullable = false, length = 12)
+    private String drivmedel;
+
+
     protected Bilmodell() {
     }
 
-    public Bilmodell(String marke, String modell) {
+    public Bilmodell(String marke, String modell, String motorbeteckning, String drivmedel) {
         this.marke = marke;
         this.modell = modell;
+        this.motorbeteckning = motorbeteckning;
+        this.drivmedel = drivmedel;
     }
 
     public String getMarke() {
@@ -45,8 +54,24 @@ public class Bilmodell {
         return id;
     }
 
+    public String getMotorbeteckning() {
+        return motorbeteckning;
+    }
+
+    public String getDrivmedel() {
+        return drivmedel;
+    }
+
+    public void setMotorbeteckning(String motorbeteckning) {
+        this.motorbeteckning = motorbeteckning;
+    }
+
+    public void setDrivmedel(String drivmedel) {
+        this.drivmedel = drivmedel;
+    }
+
     @Override
     public String toString() {
-        return marke + " " + modell;
+        return marke + " " + modell + " " + motorbeteckning + " " + drivmedel;
     }
 }
