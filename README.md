@@ -1,0 +1,182 @@
+# Bilverkstad
+
+Ett system för en bilverkstad, byggt i Java med JPA. Det är inlämningsuppgift 3 i kursen *Utveckling mot databaser* och täcker LR6 (SQL), LR7 (databasmodell och normalisering) och LR8 (Java-app med CRUD via JPA).
+
+Appen håller koll på bilarna som varit inne, vem som äger dem och vilken service som gjorts. När en service registreras sparas vilka reservdelar som gick åt och vad allt kostade. Lagret räknas ner automatiskt, och när en del når sin beställningsgräns beställer appen fler av sig själv.
+
+## Teknik
+
+| | |
+|---|---|
+| Språk | Java 27 |
+| Databas | H2 2.4, sparad som fil i `data/` |
+| ORM | Jakarta Persistence (JPA) med Hibernate 7.4 |
+| Bygg | Maven |
+| Tester | JUnit 6 |
+
+## Kom igång
+
+**I IntelliJ**
+
+1. Öppna projektmappen. IntelliJ läser in `pom.xml` och hämtar beroendena.
+2. Kör appen: öppna `src/main/java/se/bilverkstad/Main.java` och klicka på den gröna pilen bredvid `main`.
+3. Kör testerna: högerklicka på `src/test/java` och välj **Run 'All Tests'**.
+
+**I terminalen**
+
+```bash
+mvn compile exec:java -Dexec.mainClass=se.bilverkstad.Main   # kör appen
+mvn test                                                     # kör alla 14 tester
+```
+
+Databasen byggs om från grunden med testdata vid varje start, så appen ger samma resultat varje gång.
+
+## Databasen
+
+Åtta tabeller, normaliserade till 3NF.
+
+```mermaid
+erDiagram
+    AGARE ||--o{ BIL : "äger"
+    BILMODELL ||--o{ BIL : "är av modell"
+    BIL ||--o{ SERVICEBESOK : "har"
+    SERVICETYP ||--o{ SERVICEBESOK : "är av typ"
+    SERVICEBESOK ||--o{ ANVAND_DEL : "använde"
+    RESERVDEL ||--o{ ANVAND_DEL : "används i"
+    RESERVDEL ||--o{ INKOP : "beställs i"
+
+    AGARE {
+        int agare_id PK
+        varchar namn
+        varchar telefon
+        varchar mejl
+    }
+    BILMODELL {
+        int modell_id PK
+        varchar marke
+        varchar modell
+    }
+    BIL {
+        varchar regnr PK
+        int modell_id FK
+        int agare_id FK
+        int arsmodell
+    }
+    SERVICETYP {
+        int servicetyp_id PK
+        varchar namn
+        varchar innehall
+        decimal pris
+    }
+    SERVICEBESOK {
+        int besok_id PK
+        varchar regnr FK
+        int servicetyp_id FK
+        date datum
+        int matarstallning
+        decimal pris
+    }
+    RESERVDEL {
+        varchar artikelnr PK
+        varchar namn
+        decimal pris
+        int lagersaldo
+        int bestallningsgrans
+        int bestallningsantal
+    }
+    ANVAND_DEL {
+        int rad_id PK
+        int besok_id FK
+        varchar artikelnr FK
+        int antal
+        decimal styckpris
+    }
+    INKOP {
+        int inkop_id PK
+        varchar artikelnr FK
+        int antal
+        date datum
+        varchar status
+    }
+```
+
+**Designval**
+
+- **Märke och modell ligger i `bilmodell`**, inte i `bil`. Märket följer av modellen, inte av regnumret (3NF).
+- **Varje använd reservdel är en egen rad i `anvand_del`**, i stället för en lista i besöket (1NF).
+- **Priset kopieras till besöket och till varje delrad.** Priset i `servicetyp` och `reservdel` är dagens pris, och priset på besöket är vad kunden betalade då. Gamla kvitton ändras därför inte när priserna höjs.
+- **Senaste service sparas inte.** Den räknas fram med `MAX(datum)`, så att samma uppgift inte finns på två ställen.
+- **Regler i databasen:** `CHECK` gör att priser och lagersaldo aldrig blir negativa. Främmande nycklar gör att en bil med servicehistorik inte kan tas bort. `ON DELETE CASCADE` gör att ett besöks delrader följer med när besöket tas bort.
+
+## Projektets filer
+
+```
+bilverkstad/
+├── pom.xml                              Maven: Hibernate, H2, JUnit
+├── sql/fragor.sql                       LR6: SELECT, INSERT, UPDATE och DELETE
+└── src/
+    ├── main/
+    │   ├── resources/META-INF/
+    │   │   ├── persistence.xml          koppling till H2 och lista över entiteterna
+    │   │   ├── drop.sql                 tar bort tabellerna vid start
+    │   │   ├── schema.sql               CREATE TABLE för alla 8 tabeller
+    │   │   └── testdata.sql             testdata som läggs in vid start
+    │   └── java/se/bilverkstad/
+    │       ├── Main.java                kör igenom hela flödet och skriver ut resultatet
+    │       ├── model/                   en entitetsklass per tabell
+    │       ├── dao/
+    │       │   ├── BilDao.java          CRUD för bilar
+    │       │   ├── BilOversikt.java     en rad i bilöversikten (record)
+    │       │   └── Transaktioner.java   begin, commit och rollback på ett ställe
+    │       └── tjanst/
+    │           ├── ServiceTjanst.java   registrera service, automatisk beställning, kvitto
+    │           └── LagerTjanst.java     delar under gränsen, inköp, ta emot leverans
+    └── test/java/se/bilverkstad/
+        ├── TestDatabas.java             ny databas i minnet för varje test
+        ├── BilDaoTest.java              7 tester av CRUD
+        └── ServiceTjanstTest.java       7 tester av service, lager och beställning
+```
+
+## Vad appen gör
+
+| | Metod | Vad som händer |
+|---|---|---|
+| **C** | `BilDao.skapa` | Lägger till en bil med modell och ägare |
+| **R** | `BilDao.hitta`, `BilDao.listaMedSenasteService` | Hämtar en bil, eller alla bilar med senaste service |
+| **U** | `BilDao.bytAgare` | Bilen byter ägare |
+| **D** | `BilDao.taBort` | Tar bort en bil, men bara om den saknar servicehistorik |
+| | `ServiceTjanst.registreraService` | Sparar besöket och delarna, drar delarna från lagret och beställer automatiskt det som hamnat på eller under gränsen |
+| | `ServiceTjanst.kvitto` | Service plus delar, med priserna från besöksdagen |
+| | `LagerTjanst.taEmotLeverans` | Markerar ett inköp som `MOTTAGEN` och fyller på lagret |
+
+En service registreras i **en transaktion**. Räcker inte lagret, eller går något annat fel, rullas allt tillbaka och ingenting sparas. En del beställs bara om det inte redan finns en öppen beställning av den.
+
+### Utskrift från `Main` (förkortad)
+
+```
+== Registrera basservice på ABC123, ett oljefilter går åt
+Kvitto, besök 1, ABC123, 2026-11-13
+  Basservice                                  5000.00 kr
+  OF-123 Oljefilter, 1 st × 189.00             189.00 kr
+  Totalt                                      5189.00 kr
+
+== Lager efter service: OF-123 har 3 st och beställdes automatiskt
+  Under gränsen: OF-123 Oljefilter (189.00 kr, 3 i lager)
+  Inköp 1: 20 st, 2026-11-13, BESTALLD av OF-123
+
+== Allt eller inget: för många delar rullar tillbaka hela servicen
+Nekad: Bara 22 st Oljefilter i lager, behöver 999
+
+== D: ta bort bilar
+GHI789 borttagen: true
+Nekad: Bilen ABC123 har 1 servicebesök och kan inte tas bort
+```
+
+## Titta i databasen
+
+I IntelliJ: öppna fliken **Database**, välj **+ → Data Source → H2** och ange:
+
+- URL: `jdbc:h2:file:<sökväg till projektet>/data/bilverkstad`
+- Användare: `sa`, och inget lösenord
+
+H2 låser filen, så stäng kopplingen innan du kör appen. Frågorna i `sql/fragor.sql` kan köras därifrån.

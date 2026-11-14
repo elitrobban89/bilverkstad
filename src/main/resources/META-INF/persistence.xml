@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<persistence xmlns="https://jakarta.ee/xml/ns/persistence"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence https://jakarta.ee/xml/ns/persistence/persistence_3_0.xsd"
+             version="3.0">
+
+    <persistence-unit name="bilverkstad">
+        <!-- Entitetsklasserna. Hibernate letar inte upp dem själv, så alla måste stå här. -->
+        <class>se.bilverkstad.model.Agare</class>
+        <class>se.bilverkstad.model.Bilmodell</class>
+        <class>se.bilverkstad.model.Bil</class>
+        <class>se.bilverkstad.model.Servicetyp</class>
+        <class>se.bilverkstad.model.Servicebesok</class>
+        <class>se.bilverkstad.model.Reservdel</class>
+        <class>se.bilverkstad.model.AnvandDel</class>
+        <class>se.bilverkstad.model.Inkop</class>
+
+        <properties>
+            <!-- Databasen sparas i data/bilverkstad.mv.db i projektmappen -->
+            <property name="jakarta.persistence.jdbc.driver" value="org.h2.Driver"/>
+            <property name="jakarta.persistence.jdbc.url" value="jdbc:h2:./data/bilverkstad"/>
+            <property name="jakarta.persistence.jdbc.user" value="sa"/>
+            <property name="jakarta.persistence.jdbc.password" value=""/>
+
+            <!-- Vid varje start: ta bort tabellerna, skapa dem med vår SQL och lägg in testdata -->
+            <property name="jakarta.persistence.schema-generation.database.action" value="drop-and-create"/>
+            <property name="jakarta.persistence.schema-generation.drop-source" value="script"/>
+            <property name="jakarta.persistence.schema-generation.drop-script-source" value="META-INF/drop.sql"/>
+            <property name="jakarta.persistence.schema-generation.create-source" value="script"/>
+            <property name="jakarta.persistence.schema-generation.create-script-source" value="META-INF/schema.sql"/>
+            <property name="jakarta.persistence.sql-load-script-source" value="META-INF/testdata.sql"/>
+            <property name="hibernate.hbm2ddl.import_files_sql_extractor"
+                      value="org.hibernate.tool.schema.internal.script.MultiLineSqlScriptExtractor"/>
+            <property name="hibernate.hbm2ddl.charset_name" value="UTF-8"/>
+
+            <!-- Sätt till true om du vill se SQL:en som Hibernate kör -->
+            <property name="hibernate.show_sql" value="false"/>
+        </properties>
+    </persistence-unit>
+</persistence>
