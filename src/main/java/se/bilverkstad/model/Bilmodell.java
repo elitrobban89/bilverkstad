@@ -14,7 +14,6 @@ public class Bilmodell {
 
     @Column(name = "marke", nullable = false, length = 50)
     private String marke;
-
     @Column(name = "modell", nullable = false, length = 50)
     private String modell;
 

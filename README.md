@@ -55,6 +55,8 @@ erDiagram
         int modell_id PK
         varchar marke
         varchar modell
+        varchar motorbeteckning
+        varchar drivmedel
     }
     BIL {
         varchar regnr PK
@@ -102,7 +104,7 @@ erDiagram
 
 **Designval**
 
-- **Märke och modell ligger i `bilmodell`**, inte i `bil`. Märket följer av modellen, inte av regnumret (3NF).
+- **Märke, modell, motor och drivmedel ligger i `bilmodell`**, inte i `bil`. De följer av modellvarianten, inte av regnumret (3NF). Varje variant är en egen rad, till exempel V90 T4 (bensin) och V90 T8 Recharge (laddhybrid). Årsmodellen hör till den enskilda bilen och ligger i `bil`.
 - **Varje använd reservdel är en egen rad i `anvand_del`**, i stället för en lista i besöket (1NF).
 - **Priset kopieras till besöket och till varje delrad.** Priset i `servicetyp` och `reservdel` är dagens pris, och priset på besöket är vad kunden betalade då. Gamla kvitton ändras därför inte när priserna höjs.
 - **Senaste service sparas inte.** Den räknas fram med `MAX(datum)`, så att samma uppgift inte finns på två ställen.
@@ -180,3 +182,7 @@ I IntelliJ: öppna fliken **Database**, välj **+ → Data Source → H2** och a
 - Användare: `sa`, och inget lösenord
 
 H2 låser filen, så stäng kopplingen innan du kör appen. Frågorna i `sql/fragor.sql` kan köras därifrån.
+
+## AI-verktyg
+
+Jag använde Claude Code som stöd. Utifrån min databasmodell föreslog det en struktur för projektet: vilka paket och klasser som behövdes och i vilken ordning de skulle skrivas. SQL-filerna, `persistence.xml`, `pom.xml` och den här README:n togs fram med hjälp av verktyget. Java-koden har jag skrivit själv, steg för steg, med verktyget som handledare.
