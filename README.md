@@ -155,7 +155,7 @@ En service registreras i **en transaktion**. Räcker inte lagret, eller går nå
 
 ```
 == Registrera basservice på ABC123, ett oljefilter går åt
-Kvitto, besök 1, ABC123, 2026-11-13
+Kvitto, besök 5, ABC123, 2026-11-13
   Basservice                                  5000.00 kr
   OF-123 Oljefilter, 1 st × 189.00             189.00 kr
   Totalt                                      5189.00 kr

@@ -27,8 +27,9 @@ INSERT INTO servicebesok (regnr, servicetyp_id, datum, matarstallning, pris)
 SELECT 'ABC123', servicetyp_id, DATE '2026-11-13', 18200, pris
 FROM servicetyp WHERE servicetyp_id = 1;
 
+-- Besöket ovan får id 5, eftersom testdatan redan har fyra besök (id 1–4)
 INSERT INTO anvand_del (besok_id, artikelnr, antal, styckpris)
-SELECT 1, artikelnr, 1, pris
+SELECT 5, artikelnr, 1, pris
 FROM reservdel WHERE artikelnr = 'OF-123';
 
 UPDATE reservdel SET lagersaldo = lagersaldo - 1 WHERE artikelnr = 'OF-123';
@@ -38,7 +39,7 @@ SELECT t.namn, s.pris + COALESCE(SUM(d.antal * d.styckpris), 0) AS totalt
 FROM servicebesok s
 JOIN servicetyp t      ON t.servicetyp_id = s.servicetyp_id
 LEFT JOIN anvand_del d ON d.besok_id = s.besok_id
-WHERE s.besok_id = 1
+WHERE s.besok_id = 5
 GROUP BY t.namn, s.pris;
 
 -- ===== Ändra =====
@@ -52,4 +53,4 @@ UPDATE servicetyp SET pris = 5500 WHERE servicetyp_id = 1;
 -- ===== Ta bort =====
 
 -- Ett felregistrerat besök. Delraderna i anvand_del följer med (ON DELETE CASCADE).
-DELETE FROM servicebesok WHERE besok_id = 1;
+DELETE FROM servicebesok WHERE besok_id = 5;

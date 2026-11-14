@@ -9,7 +9,9 @@ CREATE TABLE bilmodell (
                            modell_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
                            marke     VARCHAR(50) NOT NULL,
                            modell    VARCHAR(50) NOT NULL,
-                           UNIQUE (marke, modell)
+                           motorbeteckning VARCHAR(30) NOT NULL,
+                           drivmedel VARCHAR(12) NOT NULL CHECK (drivmedel IN ('BENSIN', 'DIESEL', 'HYBRID', 'LADDHYBRID', 'EL')),
+                           UNIQUE (marke, modell, motorbeteckning)
 );
 
 CREATE TABLE bil (
