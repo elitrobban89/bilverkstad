@@ -186,3 +186,5 @@ H2 låser filen, så stäng kopplingen innan du kör appen. Frågorna i `sql/fra
 ## AI-verktyg
 
 Jag använde Claude Code som stöd. Utifrån min databasmodell föreslog det en struktur för projektet: vilka paket och klasser som behövdes och i vilken ordning de skulle skrivas. SQL-filerna, `persistence.xml`, `pom.xml` och den här README:n togs fram med hjälp av verktyget. Java-koden har jag skrivit själv, steg för steg, med verktyget som handledare.
+
+Getters, setters, konstruktorer och `toString()` genererade jag med IntelliJ:s **Alt+Insert** (Generate). Fälten och JPA-annoteringarna skrev jag för hand.
