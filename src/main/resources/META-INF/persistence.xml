@@ -16,11 +16,11 @@
         <class>se.bilverkstad.model.Inkop</class>
 
         <properties>
-            <!-- Databasen sparas i data/bilverkstad.mv.db i projektmappen -->
-            <property name="jakarta.persistence.jdbc.driver" value="org.h2.Driver"/>
-            <property name="jakarta.persistence.jdbc.url" value="jdbc:h2:./data/bilverkstad"/>
-            <property name="jakarta.persistence.jdbc.user" value="sa"/>
-            <property name="jakarta.persistence.jdbc.password" value=""/>
+            <!-- MySQL i Docker (se docker-compose.yml). Testerna byter till H2 i minnet, se TestDatabas. -->
+            <property name="jakarta.persistence.jdbc.driver" value="com.mysql.cj.jdbc.Driver"/>
+            <property name="jakarta.persistence.jdbc.url" value="jdbc:mysql://localhost:3306/bilverkstad"/>
+            <property name="jakarta.persistence.jdbc.user" value="bilverkstad"/>
+            <property name="jakarta.persistence.jdbc.password" value="bilverkstad"/>
 
             <!-- Vid varje start: ta bort tabellerna, skapa dem med vår SQL och lägg in testdata -->
             <property name="jakarta.persistence.schema-generation.database.action" value="drop-and-create"/>

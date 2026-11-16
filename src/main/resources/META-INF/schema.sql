@@ -1,12 +1,12 @@
 CREATE TABLE agare (
-                       agare_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                       agare_id INT AUTO_INCREMENT PRIMARY KEY,
                        namn     VARCHAR(100) NOT NULL,
                        telefon  VARCHAR(20),
                        mejl     VARCHAR(100) UNIQUE
 );
 
 CREATE TABLE bilmodell (
-                           modell_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                           modell_id INT AUTO_INCREMENT PRIMARY KEY,
                            marke     VARCHAR(50) NOT NULL,
                            modell    VARCHAR(50) NOT NULL,
                            motorbeteckning VARCHAR(30) NOT NULL,
@@ -24,14 +24,14 @@ CREATE TABLE bil (
 );
 
 CREATE TABLE servicetyp (
-                            servicetyp_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                            servicetyp_id INT AUTO_INCREMENT PRIMARY KEY,
                             namn          VARCHAR(50) NOT NULL UNIQUE,
                             innehall      VARCHAR(500),
                             pris          DECIMAL(10,2) NOT NULL CHECK (pris >= 0)
 );
 
 CREATE TABLE servicebesok (
-                              besok_id       INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                              besok_id       INT AUTO_INCREMENT PRIMARY KEY,
                               regnr          VARCHAR(10) NOT NULL,
                               servicetyp_id  INT NOT NULL,
                               datum          DATE NOT NULL,
@@ -51,7 +51,7 @@ CREATE TABLE reservdel (
 );
 
 CREATE TABLE anvand_del (
-                            rad_id    INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                            rad_id    INT AUTO_INCREMENT PRIMARY KEY,
                             besok_id  INT NOT NULL,
                             artikelnr VARCHAR(20) NOT NULL,
                             antal     INT NOT NULL CHECK (antal > 0),
@@ -62,7 +62,7 @@ CREATE TABLE anvand_del (
 );
 
 CREATE TABLE inkop (
-                       inkop_id  INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                       inkop_id  INT AUTO_INCREMENT PRIMARY KEY,
                        artikelnr VARCHAR(20) NOT NULL,
                        antal     INT NOT NULL CHECK (antal > 0),
                        datum     DATE NOT NULL,

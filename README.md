@@ -9,17 +9,35 @@ Appen håller koll på bilarna som varit inne, vem som äger dem och vilken serv
 | | |
 |---|---|
 | Språk | Java 27 |
-| Databas | H2 2.4, sparad som fil i `data/` |
+| Databas | MySQL i Docker (testerna: H2 2.4 i minnet, MySQL-läge) |
 | ORM | Jakarta Persistence (JPA) med Hibernate 7.4 |
 | Bygg | Maven |
 | Tester | JUnit 6 |
 
 ## Kom igång
 
+**Starta MySQL**
+
+```bash
+docker compose up -d
+```
+
+Det startar MySQL på port 3306 med databasen `bilverkstad` och användaren `bilverkstad` (lösenord `bilverkstad`). Lösenorden gäller bara den lokala utvecklingsmiljön.
+
+Har du redan en MySQL-container på port 3306 kan du använda den i stället. Stoppa den först om du hellre kör `docker compose`, annars krockar portarna. För att använda den befintliga containern skapar du databasen och användaren som root:
+
+```sql
+CREATE DATABASE bilverkstad;
+CREATE USER 'bilverkstad'@'%' IDENTIFIED BY 'bilverkstad';
+GRANT ALL PRIVILEGES ON bilverkstad.* TO 'bilverkstad'@'%';
+```
+
+Testerna behöver inte Docker, eftersom de kör mot H2 i minnet.
+
 **I IntelliJ**
 
 1. Öppna projektmappen. IntelliJ läser in `pom.xml` och hämtar beroendena.
-2. Kör appen: öppna `src/main/java/se/bilverkstad/Main.java` och klicka på den gröna pilen bredvid `main`.
+2. Kör appen (MySQL måste vara igång): öppna `src/main/java/se/bilverkstad/Main.java` och klicka på den gröna pilen bredvid `main`.
 3. Kör testerna: högerklicka på `src/test/java` och välj **Run 'All Tests'**.
 
 **I terminalen**
@@ -114,12 +132,13 @@ erDiagram
 
 ```
 bilverkstad/
-├── pom.xml                              Maven: Hibernate, H2, JUnit
+├── docker-compose.yml                   startar MySQL med databasen bilverkstad
+├── pom.xml                              Maven: Hibernate, MySQL-drivrutin, H2 (tester), JUnit
 ├── sql/fragor.sql                       LR6: SELECT, INSERT, UPDATE och DELETE
 └── src/
     ├── main/
     │   ├── resources/META-INF/
-    │   │   ├── persistence.xml          koppling till H2 och lista över entiteterna
+    │   │   ├── persistence.xml          koppling till MySQL och lista över entiteterna
     │   │   ├── drop.sql                 tar bort tabellerna vid start
     │   │   ├── schema.sql               CREATE TABLE för alla 8 tabeller
     │   │   └── testdata.sql             testdata som läggs in vid start
@@ -134,7 +153,7 @@ bilverkstad/
     │           ├── ServiceTjanst.java   registrera service, automatisk beställning, kvitto
     │           └── LagerTjanst.java     delar under gränsen, inköp, ta emot leverans
     └── test/java/se/bilverkstad/
-        ├── TestDatabas.java             ny databas i minnet för varje test
+        ├── TestDatabas.java             ny H2-databas i minnet för varje test
         ├── BilDaoTest.java              7 tester av CRUD
         └── ServiceTjanstTest.java       7 tester av service, lager och beställning
 ```
@@ -176,12 +195,14 @@ Nekad: Bilen ABC123 har 1 servicebesök och kan inte tas bort
 
 ## Titta i databasen
 
-I IntelliJ: öppna fliken **Database**, välj **+ → Data Source → H2** och ange:
+I IntelliJ: öppna fliken **Database**, välj **+ → Data Source → MySQL** och ange:
 
-- URL: `jdbc:h2:file:<sökväg till projektet>/data/bilverkstad`
-- Användare: `sa`, och inget lösenord
+- Host: `localhost`, port: `3306`, databas: `bilverkstad`
+- Användare: `bilverkstad`, lösenord: `bilverkstad`
 
-H2 låser filen, så stäng kopplingen innan du kör appen. Frågorna i `sql/fragor.sql` kan köras därifrån.
+Frågorna i `sql/fragor.sql` kan köras därifrån.
+
+**Varför H2 i testerna?** Testerna ska gå att köra utan Docker, och varje test ska få en egen tom databas. `TestDatabas` startar därför H2 i minnet med `MODE=MySQL`, så att samma `schema.sql` (med `AUTO_INCREMENT`) fungerar i båda databaserna.
 
 ## AI-verktyg
 
