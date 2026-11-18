@@ -1,0 +1,17 @@
+# MySQL för bilverkstad. Starta med: docker compose up -d
+# Skapar databasen och användaren som persistence.xml kopplar upp sig med.
+services:
+  mysql:
+    image: mysql:lts
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: bilverkstad
+      MYSQL_USER: bilverkstad
+      MYSQL_PASSWORD: bilverkstad
+    ports:
+      - "3306:3306"
+    volumes:
+      - bilverkstad-data:/var/lib/mysql
+
+volumes:
+  bilverkstad-data:
