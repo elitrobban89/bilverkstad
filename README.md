@@ -9,7 +9,7 @@ Appen håller koll på bilarna som varit inne, vem som äger dem och vilken serv
 | | |
 |---|---|
 | Språk | Java 27 |
-| Databas | MySQL i Docker (testerna: H2 2.4 i minnet, MySQL-läge) |
+| Databas | MySQL i Docker (testerna: H2 2.5 i minnet, MySQL-läge) |
 | ORM | Jakarta Persistence (JPA) med Hibernate 7.4 |
 | Bygg | Maven |
 | Tester | JUnit 6 |
