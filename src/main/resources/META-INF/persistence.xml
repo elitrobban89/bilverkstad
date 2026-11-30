@@ -34,7 +34,7 @@
             <property name="hibernate.hbm2ddl.charset_name" value="UTF-8"/>
 
             <!-- Sätt till true om du vill se SQL:en som Hibernate kör -->
-            <property name="hibernate.show_sql" value="false"/>
+            <property name="hibernate.show_sql" value="true"/>
         </properties>
     </persistence-unit>
 </persistence>
