@@ -16,22 +16,14 @@
         <class>se.bilverkstad.model.Inkop</class>
 
         <properties>
-            <!-- MySQL i Docker (se docker-compose.yml). Testerna byter till H2 i minnet, se TestDatabas. -->
+            <!-- MySQL i Docker (se docker-compose.yml) -->
             <property name="jakarta.persistence.jdbc.driver" value="com.mysql.cj.jdbc.Driver"/>
             <property name="jakarta.persistence.jdbc.url" value="jdbc:mysql://localhost:3306/bilverkstad"/>
             <property name="jakarta.persistence.jdbc.user" value="bilverkstad"/>
             <property name="jakarta.persistence.jdbc.password" value="bilverkstad"/>
 
-            <!-- Vid varje start: ta bort tabellerna, skapa dem med vår SQL och lägg in testdata -->
-            <property name="jakarta.persistence.schema-generation.database.action" value="drop-and-create"/>
-            <property name="jakarta.persistence.schema-generation.drop-source" value="script"/>
-            <property name="jakarta.persistence.schema-generation.drop-script-source" value="META-INF/drop.sql"/>
-            <property name="jakarta.persistence.schema-generation.create-source" value="script"/>
-            <property name="jakarta.persistence.schema-generation.create-script-source" value="META-INF/schema.sql"/>
-            <property name="jakarta.persistence.sql-load-script-source" value="META-INF/testdata.sql"/>
-            <property name="hibernate.hbm2ddl.import_files_sql_extractor"
-                      value="org.hibernate.tool.schema.internal.script.MultiLineSqlScriptExtractor"/>
-            <property name="hibernate.hbm2ddl.charset_name" value="UTF-8"/>
+            <!-- Hibernate rör inte tabellerna. Databasen byggs med sql/create.sql. -->
+            <property name="jakarta.persistence.schema-generation.database.action" value="none"/>
 
             <!-- Sätt till true om du vill se SQL:en som Hibernate kör -->
             <property name="hibernate.show_sql" value="true"/>
