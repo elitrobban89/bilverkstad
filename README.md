@@ -128,6 +128,78 @@ erDiagram
 - **Senaste service sparas inte.** Den räknas fram med `MAX(datum)`, så att samma uppgift inte finns på två ställen.
 - **Regler i databasen:** `CHECK` gör att priser och lagersaldo aldrig blir negativa. Främmande nycklar gör att en bil med servicehistorik inte kan tas bort. `ON DELETE CASCADE` gör att ett besöks delrader följer med när besöket tas bort.
 
+## SQL-frågor
+
+Frågorna körs mot databasen som `sql/create.sql` skapar. Under varje fråga står svaret.
+
+### 1. Verkstadstider en viss veckodag, sorterade på starttid
+
+```sql
+-- Hämta alla verkstadstider som ligger på måndagar.
+-- ORDER BY starttid sorterar dem så att den tidigaste tiden kommer först.
+SELECT tid_id, namn, veckodag, starttid, max_bilar
+FROM verkstadstid
+WHERE veckodag = 'MANDAG'   -- bara rader där veckodagen är måndag
+ORDER BY starttid;          -- tidigast först
+```
+
+| tid_id | namn | veckodag | starttid | max_bilar |
+|---|---|---|---|---|
+| 2 | Oljebyte | MANDAG | 08:00:00 | 4 |
+| 1 | Däckbyte | MANDAG | 13:00:00 | 6 |
+
+### 2. Verkstadstider med mekanikerns namn (JOIN)
+
+```sql
+-- En verkstadstid sparar bara mekanikerns id, inte namnet.
+-- JOIN kopplar ihop varje tid med raden i mekaniker som har samma id,
+-- så att vi kan visa namnet i stället för ett nummer.
+SELECT v.namn AS tid, v.veckodag, v.starttid, m.namn AS mekaniker
+FROM verkstadstid v                               -- v är ett kort namn för verkstadstid
+JOIN mekaniker m ON v.mekaniker_id = m.mekaniker_id  -- matcha tid och mekaniker på id
+ORDER BY v.tid_id;
+```
+
+| tid | veckodag | starttid | mekaniker |
+|---|---|---|---|
+| Däckbyte | MANDAG | 13:00:00 | Johan Berg |
+| Oljebyte | MANDAG | 08:00:00 | Maria Ek |
+| Basservice | ONSDAG | 09:00:00 | Johan Berg |
+| Bromskontroll | FREDAG | 10:30:00 | Maria Ek |
+
+### 3. Antal verkstadstider per mekaniker (GROUP BY)
+
+```sql
+-- GROUP BY lägger alla tider som hör till samma mekaniker i en grupp.
+-- COUNT(*) räknar hur många rader som finns i varje grupp.
+SELECT m.namn AS mekaniker, COUNT(*) AS antal_tider
+FROM mekaniker m
+JOIN verkstadstid v ON v.mekaniker_id = m.mekaniker_id
+GROUP BY m.mekaniker_id, m.namn   -- en grupp per mekaniker
+ORDER BY m.namn;
+```
+
+| mekaniker | antal_tider |
+|---|---|
+| Johan Berg | 2 |
+| Maria Ek | 2 |
+
+### 4. Mekaniker utan verkstadstider (LEFT JOIN)
+
+```sql
+-- LEFT JOIN tar med alla mekaniker, även de som inte har någon tid.
+-- För dem blir kolumnerna från verkstadstid tomma (NULL).
+-- WHERE v.tid_id IS NULL behåller bara de mekanikerna.
+SELECT m.mekaniker_id, m.namn, m.telefon
+FROM mekaniker m
+LEFT JOIN verkstadstid v ON v.mekaniker_id = m.mekaniker_id
+WHERE v.tid_id IS NULL;   -- ingen matchande tid hittades
+```
+
+| mekaniker_id | namn | telefon |
+|---|---|---|
+| 3 | Lisa Nord | 076-777 88 99 |
+
 ## Projektets filer
 
 ```
