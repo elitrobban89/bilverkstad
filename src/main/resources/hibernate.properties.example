@@ -1,0 +1,4 @@
+# Kopiera den här filen till hibernate.properties (i samma mapp) och fyll i dina uppgifter.
+# hibernate.properties ignoreras av git, så lösenordet hamnar aldrig i repot.
+jakarta.persistence.jdbc.user=bilverkstad
+jakarta.persistence.jdbc.password=ANGE_LOSENORD

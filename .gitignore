@@ -40,3 +40,7 @@ build/
 
 ### H2-databas ###
 data/
+
+### Lösenord (se *.example) ###
+.env
+src/main/resources/hibernate.properties

@@ -6,21 +6,23 @@
 
     <persistence-unit name="bilverkstad">
         <!-- Entitetsklasserna. Hibernate letar inte upp dem själv, så alla måste stå här. -->
-        <class>se.bilverkstad.model.Agare</class>
+        <class>se.bilverkstad.model.Mekaniker</class>
+        <class>se.bilverkstad.model.Verkstadstid</class>
         <class>se.bilverkstad.model.Bilmodell</class>
-        <class>se.bilverkstad.model.Bil</class>
         <class>se.bilverkstad.model.Servicetyp</class>
-        <class>se.bilverkstad.model.Servicebesok</class>
         <class>se.bilverkstad.model.Reservdel</class>
-        <class>se.bilverkstad.model.AnvandDel</class>
-        <class>se.bilverkstad.model.Inkop</class>
 
         <properties>
-            <!-- MySQL i Docker (se docker-compose.yml) -->
+            <!-- MySQL i Docker (se docker-compose.yml).
+                 Användare och lösenord står inte här, utan i src/main/resources/hibernate.properties,
+                 som git ignorerar. Kopiera hibernate.properties.example dit och fyll i. -->
             <property name="jakarta.persistence.jdbc.driver" value="com.mysql.cj.jdbc.Driver"/>
             <property name="jakarta.persistence.jdbc.url" value="jdbc:mysql://localhost:3306/bilverkstad"/>
-            <property name="jakarta.persistence.jdbc.user" value="bilverkstad"/>
-            <property name="jakarta.persistence.jdbc.password" value="bilverkstad"/>
+
+            <!-- Anslutningspool med HikariCP: högst 5 anslutningar som återanvänds -->
+            <property name="hibernate.connection.provider_class" value="hikaricp"/>
+            <property name="hibernate.hikari.maximumPoolSize" value="5"/>
+            <property name="hibernate.hikari.minimumIdle" value="1"/>
 
             <!-- Hibernate rör inte tabellerna. Databasen byggs med sql/create.sql. -->
             <property name="jakarta.persistence.schema-generation.database.action" value="none"/>
