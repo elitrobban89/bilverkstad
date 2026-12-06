@@ -811,6 +811,13 @@ bilverkstad/
 
 ## AI-verktyg
 
-Jag använde Claude Code som handledare. Det föreslog hur verkstaden kunde motsvara gymfallet i uppgiften och i vilken ordning delarna skulle byggas. Testdatan, SQL-frågornas kommentarer, `persistence.xml`, `pom.xml` och den här README:n togs fram med hjälp av verktyget. Java-koden har jag till största delen skrivit själv, steg för steg, och verktyget har granskat varje steg.
+Jag har använt **Claude Code** som handledare under arbetet. Så här fördelades arbetet:
 
-Getters, setters, konstruktorer och `toString()` genererade jag med IntelliJ:s **Alt+Insert** (Generate).
+| Del | Vem |
+|---|---|
+| Hur verkstaden motsvarar gymfallet, och i vilken ordning delarna byggs | Förslag från Claude, valt av mig |
+| SQL-frågorna (fråga 1–4) | Med hjälp av Claude |
+| Testdatan i `create.sql` | Med hjälp av Claude |
+| `persistence.xml`, `pom.xml` och den här README:n | Med hjälp av Claude |
+| Java-koden | Skriven av mig, steg för steg. Claude granskade varje steg. |
+| Getters, setters, konstruktorer och `toString()` | Genererade med IntelliJ (**Alt+Insert → Generate**) |
