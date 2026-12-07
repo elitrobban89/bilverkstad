@@ -108,10 +108,11 @@ CREATE TABLE verkstadstid (
                            namn     VARCHAR(100) NOT NULL,
                            veckodag VARCHAR(10) NOT NULL CHECK (veckodag IN ('MANDAG','TISDAG','ONSDAG','TORSDAG','FREDAG','LORDAG','SONDAG')),
                            starttid TIME NOT NULL,
-                            max_bilar INT NOT NULL CHECK (max_bilar > 0),
-                            mekaniker_id INT NOT NULL,
-                            FOREIGN KEY(mekaniker_id) REFERENCES mekaniker(mekaniker_id)
+                           max_bilar INT NOT NULL CHECK (max_bilar > 0),
+                           mekaniker_id INT NOT NULL,
+                           FOREIGN KEY (mekaniker_id) REFERENCES mekaniker(mekaniker_id)
 );
+
 CREATE TABLE agare (
                        agare_id INT AUTO_INCREMENT PRIMARY KEY,
                        namn     VARCHAR(100) NOT NULL,
@@ -184,7 +185,7 @@ CREATE TABLE inkop (
                        FOREIGN KEY (artikelnr) REFERENCES reservdel(artikelnr)
 );
 
--- Testdata för de gamla tabellerna (från META-INF/testdata.sql)
+-- Testdata för de gamla tabellerna
 INSERT INTO agare (namn, telefon, mejl) VALUES ('Anna Svensson', '070-123 45 67', 'anna@exempel.se');
 INSERT INTO agare (namn, telefon, mejl) VALUES ('Erik Holm', '073-987 65 43', 'erik@exempel.se');
 -- Sofia äger flera bilar
@@ -242,7 +243,6 @@ INSERT INTO verkstadstid (namn, veckodag, starttid, max_bilar, mekaniker_id) VAL
 INSERT INTO verkstadstid (namn, veckodag, starttid, max_bilar, mekaniker_id) VALUES ('Oljebyte', 'MANDAG', '08:00:00', 4, 2);
 INSERT INTO verkstadstid (namn, veckodag, starttid, max_bilar, mekaniker_id) VALUES ('Basservice', 'ONSDAG', '09:00:00', 3, 1);
 INSERT INTO verkstadstid (namn, veckodag, starttid, max_bilar, mekaniker_id) VALUES ('Bromskontroll', 'FREDAG', '10:30:00', 2, 2);
-
 ```
 
 ## SQL-frågor
