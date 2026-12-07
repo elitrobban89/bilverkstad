@@ -210,6 +210,7 @@ INSERT INTO servicebesok (regnr, servicetyp_id, datum, matarstallning, pris)
 VALUES ('SOF90S', 1, DATE '2025-03-10', 3300, 5000);
 
 
+-- Testdata för mekaniker och verkstadstider
 -- Mekaniker. Lisa (id 3) har inga verkstadstider.
 INSERT INTO mekaniker (namn, telefon) VALUES ('Johan Berg', '070-111 22 33');
 INSERT INTO mekaniker (namn, telefon) VALUES ('Maria Ek', '072-444 55 66');
