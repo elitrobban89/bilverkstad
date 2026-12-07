@@ -10,7 +10,6 @@
         <class>se.bilverkstad.model.Verkstadstid</class>
         <class>se.bilverkstad.model.Bilmodell</class>
         <class>se.bilverkstad.model.Servicetyp</class>
-        <class>se.bilverkstad.model.Reservdel</class>
 
         <properties>
             <!-- MySQL i Docker (se docker-compose.yml).
