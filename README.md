@@ -318,7 +318,7 @@ WHERE v.tid_id IS NULL;   -- ingen matchande tid hittades
 
 ## Java-kod
 
-Konfiguration och entiteter. Repositoryt och `Main` läggs till här när de är klara.
+Konfiguration, entiteter, repositoryt och `Main`. Koden är kommenterad så att varje del går att följa.
 
 ### `src/main/resources/META-INF/persistence.xml`
 
@@ -363,36 +363,42 @@ Konfiguration och entiteter. Repositoryt och `Main` läggs till här när de är
 ```java
 package se.bilverkstad.model;
 
-import jakarta.persistence.*;
+import jakarta.persistence.*; // JPA-annoteringarna (@Entity, @Id, @Column ...)
 import java.util.List;
 import java.util.ArrayList;
 
-@Entity
-@Table(name = "mekaniker")
+// En mekaniker på verkstaden. Motsvarar Instructor i gymuppgiften.
+@Entity                       // Hibernate: den här klassen är en tabell i databasen
+@Table(name = "mekaniker")    // ... och tabellen heter mekaniker
 public class Mekaniker {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name="mekaniker_id")
+
+    @Id                                                 // Primärnyckel
+    @GeneratedValue(strategy = GenerationType.IDENTITY) // Databasen räknar upp id själv (AUTO_INCREMENT)
+    @Column(name = "mekaniker_id")                      // Fältet heter id, men kolumnen heter mekaniker_id
     private Integer id;
 
-    @Column(name="namn", nullable = false)
+    @Column(name = "namn", nullable = false)            // Namnet måste finnas (NOT NULL)
     private String namn;
 
-    private String telefon;
+    private String telefon;                             // Ingen @Column behövs: kolumnen heter också telefon
 
+    // En mekaniker har många verkstadstider.
+    // mappedBy = "mekaniker" betyder: kopplingen ägs av fältet "mekaniker" i Verkstadstid,
+    // alltså kolumnen mekaniker_id i tabellen verkstadstid. Den här listan är bara den andra änden.
     @OneToMany(mappedBy = "mekaniker")
     private List<Verkstadstid> tider = new ArrayList<>();
 
-    //Tom konstruktor + Konstruktor
-
+    // Tom konstruktor: krävs av Hibernate, som skapar objektet först och fyller i fälten sedan
     public Mekaniker() {
     }
 
+    // Konstruktor för en ny mekaniker. Inget id, det får den av databasen när den sparas.
     public Mekaniker(String namn, String telefon) {
         this.namn = namn;
         this.telefon = telefon;
     }
 
+    // Getters. Ingen setId, eftersom id bara ska sättas av databasen.
     public Integer getId() {
         return id;
     }
@@ -409,6 +415,7 @@ public class Mekaniker {
         return telefon;
     }
 
+    // Hur en mekaniker ser ut när den skrivs ut. tider är inte med, då skulle utskriften bli lång.
     @Override
     public String toString() {
         return "Mekaniker{" +
@@ -418,7 +425,6 @@ public class Mekaniker {
                 '}';
     }
 }
-
 ```
 
 ### `src/main/java/se/bilverkstad/model/Verkstadstid.java`
@@ -426,37 +432,40 @@ public class Mekaniker {
 ```java
 package se.bilverkstad.model;
 
-import jakarta.persistence.*;
-import java.time.LocalTime;
+import jakarta.persistence.*; // JPA-annoteringarna (@Entity, @Id, @Column ...)
+import java.time.LocalTime;    // Klockslag utan datum, passar kolumnen starttid (TIME)
 
-@Entity
-@Table(name = "verkstadstid")
+// En bokningsbar tid på verkstaden, t.ex. "Däckbyte, måndag 13:00". Motsvarar WorkoutClass i gymuppgiften.
+@Entity                         // Hibernate: den här klassen är en tabell i databasen
+@Table(name = "verkstadstid")   // ... och tabellen heter verkstadstid
 public class Verkstadstid {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "tid_id")
+    @Id                                                 // Primärnyckel
+    @GeneratedValue(strategy = GenerationType.IDENTITY) // Databasen räknar upp id själv (AUTO_INCREMENT)
+    @Column(name = "tid_id")                            // Fältet heter id, men kolumnen heter tid_id
     private Integer id;
 
-    @Column(nullable = false)
+    @Column(nullable = false)       // Namnet på tjänsten, t.ex. "Däckbyte". Måste finnas.
     private String namn;
 
-    @Column(nullable = false)
+    @Column(nullable = false)       // Veckodag med versaler utan åäö, t.ex. "MANDAG"
     private String veckodag;
 
-    @Column(nullable = false)
+    @Column(nullable = false)       // När tiden börjar, t.ex. 13:00
     private LocalTime starttid;
 
-    @Column(name = "max_bilar", nullable = false)
+    @Column(name = "max_bilar", nullable = false) // Hur många bilar som får plats. Databasen kräver > 0 (CHECK).
     private Integer maxBilar;
 
     @ManyToOne(optional = false) //betyder att många verkstadstider kan höra till samma mekaniker.
     @JoinColumn(name="mekaniker_id") //är främmande nyckeln i tabellen verkstadstid.
     private Mekaniker mekaniker;
 
+    // Tom konstruktor: krävs av Hibernate, som skapar objektet först och fyller i fälten sedan
     public Verkstadstid() {
     }
 
+    // Konstruktor för en ny tid. Inget id, det får den av databasen när den sparas.
     public Verkstadstid(String namn, String veckodag, LocalTime starttid, Integer maxBilar, Mekaniker mekaniker) {
         this.namn = namn;
         this.veckodag = veckodag;
@@ -465,6 +474,7 @@ public class Verkstadstid {
         this.mekaniker = mekaniker;
     }
 
+    // Getters: läser fälten
     public Integer getId() {
         return id;
     }
@@ -489,6 +499,8 @@ public class Verkstadstid {
         return mekaniker;
     }
 
+    // Setters: ändrar fälten. Ingen setId, eftersom id bara ska sättas av databasen.
+    // En ändring sparas inte förrän objektet skickas till repositoryts update.
     public void setNamn(String namn) {
         this.namn = namn;
     }
@@ -509,6 +521,7 @@ public class Verkstadstid {
         this.mekaniker = mekaniker;
     }
 
+    // Hur en tid ser ut när den skrivs ut, t.ex. i Main
     @Override
     public String toString() {
         return "Verkstadstid{" +
@@ -518,6 +531,195 @@ public class Verkstadstid {
                 ", starttid=" + starttid +
                 ", maxBilar=" + maxBilar +
                 '}';
+    }
+}
+```
+
+### `src/main/java/se/bilverkstad/repository/VerkstadstidRepository.java`
+
+Läsande metoder (`findById`, `findAll`, `findByVeckodag`) körs utan transaktion. Skrivande metoder (`create`, `update`, `delete`) körs i en transaktion med `commit`, och med `rollback` om något går fel. Varje metod öppnar en egen `EntityManager` och stänger den i `finally`, så den stängs alltid. `findByVeckodag` använder JPQL med den namngivna parametern `:veckodag`, ingen strängsammanfogning.
+
+```java
+package se.bilverkstad.repository;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
+import se.bilverkstad.model.Verkstadstid;
+
+import java.util.List;
+
+// All kontakt med tabellen verkstadstid går genom den här klassen (CRUD = Create, Read, Update, Delete).
+// Motsvarar WorkoutClassRepository i gymuppgiften.
+//
+// Mönstret i varje metod:
+//  - Öppna en egen EntityManager (em). Det är "samtalet" med databasen.
+//  - Läsande metoder behöver ingen transaktion.
+//  - Skrivande metoder körs i en transaktion: begin -> ändra -> commit.
+//    Går något fel görs rollback, så att inget halvfärdigt sparas.
+//  - em stängs alltid i finally, även om något gick fel.
+public class VerkstadstidRepository {
+
+    // Fabriken som skapar EntityManagers. Skapas en gång i Main och delas här.
+    private final EntityManagerFactory emf;
+
+    public VerkstadstidRepository(EntityManagerFactory emf) { //Konstruktor
+        this.emf = emf;
+    }
+
+    // CREATE: sparar en ny tid (INSERT). Efteråt har objektet fått sitt id från databasen.
+    public void create(Verkstadstid tid) {
+        EntityManager em = emf.createEntityManager();
+        try {
+            em.getTransaction().begin();   // Starta transaktionen
+            em.persist(tid);               // Lägg till den nya tiden
+            em.getTransaction().commit();  // Spara på riktigt
+        } catch (RuntimeException e) {
+            if (em.getTransaction().isActive()) {
+                em.getTransaction().rollback(); // Något gick fel: ångra allt i transaktionen
+            }
+            throw e;                       // Skicka felet vidare, så att den som anropade ser det
+        } finally {
+            em.close();                    // Stängs alltid, oavsett hur det gick
+        }
+    }
+
+    // READ: hämtar en tid via id (primärnyckeln). Ger null om den inte finns.
+    public Verkstadstid findById(Integer id) {
+        EntityManager em = emf.createEntityManager();
+        try {
+            return em.find(Verkstadstid.class, id);
+        } finally {
+            em.close(); // Körs även efter return
+        }
+    }
+
+    // READ: hämtar alla tider.
+    // JPQL ser ut som SQL men frågar mot klassen Verkstadstid, inte tabellen. v är ett alias.
+    public List<Verkstadstid> findAll() { //Hitta alla verkstadstider
+        EntityManager em = emf.createEntityManager();
+        try {
+            return em.createQuery("SELECT v FROM Verkstadstid v", Verkstadstid.class).getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    // UPDATE: sparar ändringar i en tid som redan finns (UPDATE).
+    // merge kopierar värdena till ett objekt som Hibernate hanterar och returnerar den kopian.
+    public Verkstadstid update(Verkstadstid tid) {
+        EntityManager em = emf.createEntityManager();
+        try {
+            em.getTransaction().begin();
+            Verkstadstid uppdaterad = em.merge(tid); //Lagrar den uppdaterade tiden
+            em.getTransaction().commit();
+            return uppdaterad; //Returnerar den uppdaterade tiden
+        } catch (RuntimeException e) {
+            if (em.getTransaction().isActive()) {
+                em.getTransaction().rollback(); // Något gick fel: ångra allt i transaktionen
+            }
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
+
+    // DELETE: tar bort en tid via id (DELETE).
+    public void delete(Integer id) {
+        EntityManager em = emf.createEntityManager();
+        try {
+            em.getTransaction().begin();
+            Verkstadstid tid = em.find(Verkstadstid.class, id); //Hämtas i samma em, annars går den inte att ta bort
+            if (tid != null) { //Finns inget med det id:t händer ingenting
+                em.remove(tid);
+            }
+            em.getTransaction().commit();
+        } catch (RuntimeException e) {
+            if (em.getTransaction().isActive()) {
+                em.getTransaction().rollback(); // Något gick fel: ångra allt i transaktionen
+            }
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
+
+    // READ: hämtar alla tider en viss veckodag, t.ex. "MANDAG".
+    // :veckodag är en namngiven parameter (platshållare). setParameter fyller i värdet.
+    // Värdet klistras aldrig in i strängen, så ingen kan smyga in egen SQL (SQL-injektion).
+    public List<Verkstadstid> findByVeckodag(String veckodag) { //Här har vi en lista att lagra tider då man kan ha flera tider på samma veckodag
+        EntityManager em = emf.createEntityManager();
+        try {
+            return em.createQuery("SELECT v FROM Verkstadstid v WHERE v.veckodag = :veckodag", Verkstadstid.class)
+                    .setParameter("veckodag", veckodag)
+                    .getResultList();
+        } finally {
+            em.close();
+        }
+    }
+}
+```
+
+### `src/main/java/se/bilverkstad/Main.java`
+
+Visar alla CRUD-operationer med utskrifter. `Main` skapar en egen testtid, ändrar den och tar sedan bort den, så databasen ser likadan ut efter varje körning.
+
+```java
+package se.bilverkstad;
+
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.Persistence;
+import se.bilverkstad.model.Mekaniker;
+import se.bilverkstad.model.Verkstadstid;
+import se.bilverkstad.repository.VerkstadstidRepository;
+
+import java.time.LocalTime;
+
+// Startar programmet och visar alla CRUD-operationer i VerkstadstidRepository med utskrifter.
+// Main skapar en egen testtid, ändrar den och tar bort den igen, så databasen ser likadan ut efter varje körning.
+public class Main {
+    static void main() { // Kortare main utan String[] args, fungerar sedan Java 25
+        // Fabriken läser persistence.xml (persistence-unit "bilverkstad") och startar HikariCP-poolen.
+        // Den skapas en gång för hela programmet.
+        EntityManagerFactory emf = Persistence.createEntityManagerFactory("bilverkstad");
+        try {
+            VerkstadstidRepository repo = new VerkstadstidRepository(emf);
+            IO.println("Startar");
+
+            // READ: Skriv ut alla tider
+            IO.println("\n--- Alla verkstadstider (findAll) ---");
+            for (Verkstadstid tid : repo.findAll()) {
+                IO.println(tid);
+            }
+
+            // READ: Skriv ut en tid via id
+            IO.println("\n--- Verkstadstid med id 1 (findById) ---");
+            IO.println(repo.findById(1));
+
+            // CREATE: Skapa en ny tid. Mekanikern lånas från tid 1, eftersom mekaniker_id är NOT NULL
+            IO.println("\n--- Skapa ny verkstadstid (create) ---");
+            Mekaniker mek = repo.findById(1).getMekaniker();
+            Verkstadstid ny = new Verkstadstid("Vinterkontroll", "FREDAG", LocalTime.of(14, 0), 3, mek);
+            repo.create(ny);
+            IO.println(ny); // Har nu fått sitt id från databasen
+
+            // UPDATE: Ändra maxbilar och spara
+            IO.println("\n--- Uppdatera verkstadstiden(update) ---");
+            ny.setMaxBilar(5);           // Ändrar bara Java-objektet ...
+            IO.println(repo.update(ny)); // ... update sparar ändringen i databasen
+
+            // READ: Alla tider på fredag (JPQL med namngiven parameter)
+            IO.println("\n--- Tider på FREDAG (findByVeckodag) ---");
+            for (Verkstadstid tid : repo.findByVeckodag("FREDAG")) {
+                IO.println(tid);
+            }
+
+            // DELETE: Ta bort testtiden, så att Main lämnar databasen som den var
+            IO.println("\n--- Ta bort verkstadstiden (delete) ---");
+            repo.delete(ny.getId());
+            IO.println("Efter delete, findById(" + ny.getId() + "): " + repo.findById(ny.getId())); // null = borta
+        } finally {
+            emf.close(); // Stänger fabriken och HikariCP-poolen, även om något gick fel
+        }
     }
 }
 ```
@@ -532,31 +734,34 @@ package se.bilverkstad.model;
 
 import jakarta.persistence.*; //Används för Jakarta Persistence = JPA (Java Persistence API)
 
+// En bilmodell, t.ex. "Volvo XC60 T8 LADDHYBRID". Från verkstadens tidigare tabeller.
 @Entity //talar om för Hibernate att klassen motsvarar en tabell i databasen
-//Tabellnamn i databasen
+//Tabellnamn i databasen. Samma märke + modell + motor får bara finnas en gång (UNIQUE).
 @Table(name = "bilmodell", uniqueConstraints = @UniqueConstraint(columnNames = {"marke", "modell", "motorbeteckning"}))
 public class Bilmodell {
 
-    @Id
+    @Id // Primärnyckel
     @GeneratedValue(strategy = GenerationType.IDENTITY) //Databasen genererar ett unikt ID för varje ny rad
     @Column(name = "modell_id") //fältet heter id men kolumnen heter modell_id
     private Integer id;
 
-    @Column(name = "marke", nullable = false, length = 50)
+    @Column(name = "marke", nullable = false, length = 50)  // T.ex. "Volvo". Högst 50 tecken.
     private String marke;
-    @Column(name = "modell", nullable = false, length = 50)
+    @Column(name = "modell", nullable = false, length = 50) // T.ex. "XC60"
     private String modell;
 
-    @Column(name = "motorbeteckning", nullable = false, length = 30)
+    @Column(name = "motorbeteckning", nullable = false, length = 30) // T.ex. "T8"
     private String motorbeteckning;
 
-    @Column(name = "drivmedel", nullable = false, length = 12)
+    @Column(name = "drivmedel", nullable = false, length = 12) // BENSIN, DIESEL, HYBRID, LADDHYBRID eller EL
     private String drivmedel;
 
 
+    // Tom konstruktor för Hibernate. protected = bara Hibernate (och paketet) ska använda den.
     protected Bilmodell() {
     }
 
+    // Konstruktor för en ny bilmodell. Inget id, det sätter databasen.
     public Bilmodell(String marke, String modell, String motorbeteckning, String drivmedel) {
         this.marke = marke;
         this.modell = modell;
@@ -564,6 +769,7 @@ public class Bilmodell {
         this.drivmedel = drivmedel;
     }
 
+    // Getters och setters. Ingen setId, eftersom id bara ska sättas av databasen.
     public String getMarke() {
         return marke;
     }
@@ -600,12 +806,12 @@ public class Bilmodell {
         this.drivmedel = drivmedel;
     }
 
+    // Utskrift som en rad text, t.ex. "Volvo XC60 T8 LADDHYBRID"
     @Override
     public String toString() {
         return marke + " " + modell + " " + motorbeteckning + " " + drivmedel;
     }
 }
-
 ```
 
 ### `src/main/java/se/bilverkstad/model/Servicetyp.java`
@@ -613,34 +819,38 @@ public class Bilmodell {
 ```java
 package se.bilverkstad.model;
 import jakarta.persistence.*;
-import java.math.BigDecimal; //Behövs för priset
+import java.math.BigDecimal; //Behövs för priset. BigDecimal räknar exakt med pengar, till skillnad från double.
 
-@Entity
-@Table(name = "servicetyp")
+// En sorts service som verkstaden erbjuder, t.ex. "Basservice". Från verkstadens tidigare tabeller.
+@Entity                      // Hibernate: den här klassen är en tabell i databasen
+@Table(name = "servicetyp")  // ... och tabellen heter servicetyp
 public class Servicetyp {
     @Id //Primärnyckel
     @GeneratedValue(strategy = GenerationType.IDENTITY) //DB räknar upp värdet själv
     @Column(name = "servicetyp_id") //Eftersom kolumnen heter servicetyp_id och inte id
     private Integer id;
 
-    @Column(name = "namn", nullable = false, unique = true,length = 50)
+    @Column(name = "namn", nullable = false, unique = true,length = 50) // Måste finnas och får inte förekomma två gånger
     private String namn;
 
-    @Column(name="innehall", length=500)
+    @Column(name="innehall", length=500) // Vad servicen innehåller. Får vara tom.
     private String innehall;
 
-    @Column(name="pris", nullable = false, precision=10, scale=2)
+    @Column(name="pris", nullable = false, precision=10, scale=2) // Högst 10 siffror, varav 2 decimaler (DECIMAL(10,2))
     private BigDecimal pris;
 
+    // Tom konstruktor för Hibernate. protected = bara Hibernate (och paketet) ska använda den.
     protected Servicetyp() {
     }
 
+    // Konstruktor för en ny servicetyp. Inget id, det sätter databasen.
     public Servicetyp(String namn, String innehall, BigDecimal pris) {
         this.namn = namn;
         this.innehall = innehall;
         this.pris = pris;
     }
 
+    // Getters och setters. Ingen setId, eftersom id bara ska sättas av databasen.
     public String getNamn() {
         return namn;
     }
@@ -669,6 +879,7 @@ public class Servicetyp {
         return id;
     }
 
+    // Hur en servicetyp ser ut när den skrivs ut
     @Override
     public String toString() {
         return "Servicetyp{" +
@@ -677,10 +888,90 @@ public class Servicetyp {
                 '}';
     }
 }
-
 ```
 
 </details>
+
+## Programförlopp
+
+Så här ser en körning av `Main` ut, steg för steg. Raderna som börjar med `Hibernate:` är SQL:en som Hibernate skickar till MySQL (den visas eftersom `hibernate.show_sql` är `true` i `persistence.xml`). Kolumnlistorna är förkortade till `...`.
+
+### 0. Start
+
+`Persistence.createEntityManagerFactory("bilverkstad")` läser `persistence.xml`, hämtar användare och lösenord ur `hibernate.properties` och startar HikariCP-poolen (högst 5 anslutningar). Sedan skapas `repo`.
+
+```
+Startar
+```
+
+### 1. `findAll`: alla tider
+
+```
+Hibernate: select ... from verkstadstid v1_0
+Hibernate: select ... from mekaniker m1_0 where m1_0.mekaniker_id=?
+Hibernate: select ... from mekaniker m1_0 where m1_0.mekaniker_id=?
+Verkstadstid{id=1, namn='Däckbyte', veckodag='MANDAG', starttid=13:00, maxBilar=6}
+Verkstadstid{id=2, namn='Oljebyte', veckodag='MANDAG', starttid=08:00, maxBilar=4}
+...
+Verkstadstid{id=14, namn='Besiktningskontroll', veckodag='LORDAG', starttid=10:00, maxBilar=4}
+```
+
+JPQL-frågan `SELECT v FROM Verkstadstid v` blir en vanlig `select`. `@ManyToOne` hämtar mekanikern direkt som standard, därför två extra frågor: en per mekaniker som har tider. Lisa Nord har inga tider och hämtas inte.
+
+### 2. `findById(1)`: en tid via id
+
+```
+Hibernate: select ... from verkstadstid v1_0 join mekaniker m1_0 on m1_0.mekaniker_id=v1_0.mekaniker_id where v1_0.tid_id=?
+Verkstadstid{id=1, namn='Däckbyte', veckodag='MANDAG', starttid=13:00, maxBilar=6}
+```
+
+`em.find` slår upp primärnyckeln och tar med mekanikern i samma fråga med en `join`.
+
+### 3. `create`: ny tid
+
+```
+Hibernate: select ... where v1_0.tid_id=?
+Hibernate: insert into verkstadstid (max_bilar,mekaniker_id,namn,starttid,veckodag) values (?,?,?,?,?)
+Verkstadstid{id=15, namn='Vinterkontroll', veckodag='FREDAG', starttid=14:00, maxBilar=3}
+```
+
+Först lånas mekanikern från tid 1 (`findById(1)`). `persist` blir en `insert`, databasen ger raden id 15 (AUTO_INCREMENT) och Hibernate skriver tillbaka det i objektet. `?` är parametrar: värdena klistras aldrig in i SQL-strängen.
+
+### 4. `update`: maxBilar 3 → 5
+
+```
+Hibernate: select ... where v1_0.tid_id=?
+Hibernate: update verkstadstid set max_bilar=?,mekaniker_id=?,namn=?,starttid=?,veckodag=? where tid_id=?
+Verkstadstid{id=15, namn='Vinterkontroll', veckodag='FREDAG', starttid=14:00, maxBilar=5}
+```
+
+`setMaxBilar(5)` ändrar bara Java-objektet. `merge` läser raden, jämför och kör `update`. Ändringen sparas vid `commit`.
+
+### 5. `findByVeckodag("FREDAG")`: sök på veckodag
+
+```
+Hibernate: select ... from verkstadstid v1_0 where v1_0.veckodag=?
+Verkstadstid{id=4, namn='Bromskontroll', veckodag='FREDAG', starttid=10:30, maxBilar=2}
+Verkstadstid{id=13, namn='Däckbyte', veckodag='FREDAG', starttid=08:00, maxBilar=6}
+Verkstadstid{id=15, namn='Vinterkontroll', veckodag='FREDAG', starttid=14:00, maxBilar=5}
+```
+
+Den namngivna parametern `:veckodag` blir `?` i SQL:en. Den nya tiden syns med `maxBilar=5`, alltså har både create och update sparats i databasen.
+
+### 6. `delete`: ta bort tiden igen
+
+```
+Hibernate: select ... where v1_0.tid_id=?
+Hibernate: delete from verkstadstid where tid_id=?
+Hibernate: select ... where v1_0.tid_id=?
+Efter delete, findById(15): null
+```
+
+Tiden hämtas först i samma `EntityManager` (`remove` fungerar bara på objekt som den hanterar), sedan körs `delete`. Kontrollen med `findById` ger `null`: raden är borta.
+
+### 7. Slut
+
+`finally` kör `emf.close()`, som stänger fabriken och anslutningspoolen. Databasen har 14 tider igen, precis som före körningen, så programmet kan köras hur många gånger som helst.
 
 ## Projektets filer
 
@@ -695,6 +986,9 @@ bilverkstad/
     │   ├── hibernate.properties.example mall för appens användare och lösenord
     │   └── META-INF/persistence.xml     anslutning, pool och lista över entiteterna
     └── java/se/bilverkstad/
+        ├── Main.java                    kör alla CRUD-operationer med utskrifter
+        ├── repository/
+        │   └── VerkstadstidRepository.java  create, findById, findAll, update, delete, findByVeckodag
         └── model/                       en entitetsklass per tabell
             ├── Mekaniker.java           @OneToMany(mappedBy = "mekaniker")
             ├── Verkstadstid.java        @ManyToOne till Mekaniker
@@ -709,8 +1003,8 @@ Jag har använt **Claude Code** som handledare under arbetet. Så här fördelad
 | Del | Vem |
 |---|---|
 | Hur verkstaden motsvarar gymfallet, och i vilken ordning delarna byggs | Förslag från Claude, valt av mig |
-| SQL-frågorna (fråga 1–4) | Med hjälp av Claude |
-| Testdatan i `create.sql` | Med hjälp av Claude |
+| SQL-frågorna (fråga 1–4) | JPA Buddy |
+| Testdatan i `create.sql` | Vald av mig, med hjälp av Claude |
 | `persistence.xml`, `pom.xml` och den här README:n | Med hjälp av Claude |
 | Java-koden | Skriven av mig, steg för steg. Claude granskade varje steg. |
 | Getters, setters, konstruktorer och `toString()` | Genererade med IntelliJ (**Alt+Insert → Generate**) |
