@@ -119,6 +119,19 @@ CREATE TABLE agare (
                        mejl     VARCHAR(100) UNIQUE
 );
 
+CREATE TABLE bokning
+(
+    agare_id INT NOT NULL,
+    tid_id   INT NOT NULL,
+    CONSTRAINT pk_bokning PRIMARY KEY (agare_id, tid_id)
+);
+
+ALTER TABLE bokning
+    ADD CONSTRAINT fk_bokning_on_agare FOREIGN KEY (agare_id) REFERENCES agare (agare_id);
+
+ALTER TABLE bokning
+    ADD CONSTRAINT fk_bokning_on_verkstadstid FOREIGN KEY (tid_id) REFERENCES verkstadstid (tid_id);
+
 CREATE TABLE bilmodell (
                            modell_id INT AUTO_INCREMENT PRIMARY KEY,
                            marke     VARCHAR(50) NOT NULL,
@@ -231,6 +244,17 @@ INSERT INTO verkstadstid (namn, veckodag, starttid, max_bilar, mekaniker_id) VAL
 INSERT INTO verkstadstid (namn, veckodag, starttid, max_bilar, mekaniker_id) VALUES ('Underhållsservice', 'TORSDAG', '13:30:00', 3, 1);
 INSERT INTO verkstadstid (namn, veckodag, starttid, max_bilar, mekaniker_id) VALUES ('Däckbyte', 'FREDAG', '08:00:00', 6, 1);
 INSERT INTO verkstadstid (namn, veckodag, starttid, max_bilar, mekaniker_id) VALUES ('Besiktningskontroll', 'LORDAG', '10:00:00', 4, 1);
+
+-- Bokningar (VG). Läggs sist, eftersom en bokning pekar på både en ägare och en verkstadstid.
+-- Däckbytet på måndag (tid 1) har tre bokningar, så "antal bokningar per tid" visar skillnad.
+-- Sofia (ägare 3) har tre bilar och bokar tre olika tider.
+INSERT INTO bokning (agare_id, tid_id) VALUES (1, 1);  -- Anna:  Däckbyte, måndag 13:00
+INSERT INTO bokning (agare_id, tid_id) VALUES (1, 2);  -- Anna:  Oljebyte, måndag 08:00
+INSERT INTO bokning (agare_id, tid_id) VALUES (2, 1);  -- Erik:  Däckbyte, måndag 13:00
+INSERT INTO bokning (agare_id, tid_id) VALUES (2, 4);  -- Erik:  Bromskontroll, fredag 10:30
+INSERT INTO bokning (agare_id, tid_id) VALUES (3, 1);  -- Sofia: Däckbyte, måndag 13:00
+INSERT INTO bokning (agare_id, tid_id) VALUES (3, 3);  -- Sofia: Basservice, onsdag 09:00
+INSERT INTO bokning (agare_id, tid_id) VALUES (3, 8);  -- Sofia: Elbilsservice, tisdag 10:00 (för EX60:n)
 ```
 
 ## SQL-frågor
@@ -316,6 +340,27 @@ WHERE v.tid_id IS NULL;   -- ingen matchande tid hittades
 |---|---|---|
 | 3 | Lisa Nord | 076-777 88 99 |
 
+### 5. Antal bokningar per verkstadstid (VG)
+
+```sql
+-- JOIN kopplar varje bokning till sin verkstadstid.
+-- GROUP BY lägger alla bokningar på samma tid i en grupp, och COUNT(*) räknar dem.
+-- Tider utan bokningar kommer inte med, eftersom JOIN bara behåller rader som matchar.
+SELECT v.tid_id, v.namn, v.veckodag, v.starttid, COUNT(*) AS antal_bokningar
+FROM verkstadstid v
+JOIN bokning b ON b.tid_id = v.tid_id
+GROUP BY v.tid_id, v.namn, v.veckodag, v.starttid   -- en grupp per verkstadstid
+ORDER BY antal_bokningar DESC, v.tid_id;            -- flest bokningar först
+```
+
+| tid_id | namn | veckodag | starttid | antal_bokningar |
+|---|---|---|---|---|
+| 1 | Däckbyte | MANDAG | 13:00:00 | 3 |
+| 2 | Oljebyte | MANDAG | 08:00:00 | 1 |
+| 3 | Basservice | ONSDAG | 09:00:00 | 1 |
+| 4 | Bromskontroll | FREDAG | 10:30:00 | 1 |
+| 8 | Elbilsservice | TISDAG | 10:00:00 | 1 |
+
 ## Java-kod
 
 Konfiguration, entiteter, repositoryt och `Main`. Koden är kommenterad så att varje del går att följa.
@@ -331,6 +376,7 @@ Konfiguration, entiteter, repositoryt och `Main`. Koden är kommenterad så att 
 
     <persistence-unit name="bilverkstad">
         <!-- Entitetsklasserna. Hibernate letar inte upp dem själv, så alla måste stå här. -->
+        <class>se.bilverkstad.model.Agare</class>
         <class>se.bilverkstad.model.Mekaniker</class>
         <class>se.bilverkstad.model.Verkstadstid</class>
         <class>se.bilverkstad.model.Bilmodell</class>
@@ -530,6 +576,85 @@ public class Verkstadstid {
                 ", veckodag='" + veckodag + '\'' +
                 ", starttid=" + starttid +
                 ", maxBilar=" + maxBilar +
+                '}';
+    }
+}
+```
+
+### `src/main/java/se/bilverkstad/model/Agare.java`
+
+Ägaren motsvarar Member i gymuppgiften (VG). `@ManyToMany` med `@JoinTable` beskriver kopplingstabellen `bokning`. Fältet är ett `Set`, så att samma tid inte kan finnas två gånger och kopplingstabellen får kompositnyckeln `(agare_id, tid_id)`.
+
+```java
+package se.bilverkstad.model;
+import jakarta.persistence.*;
+
+import java.util.HashSet;
+import java.util.Set;
+
+@Entity
+@Table(name = "agare")
+public class Agare {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "agare_id")
+    private Integer id;
+
+    @Column(name = "namn",nullable = false)
+    private String namn;
+
+    @Column(name = "telefon")
+    private String telefon;
+
+    @Column(name = "mejl", unique = true)
+    private String mejl;
+
+    // En ägare kan boka många tider, och en tid kan ha många ägare.
+    // Agare äger kopplingen, som sparas i kopplingstabellen bokning.
+    @ManyToMany
+    @JoinTable(
+            name = "bokning",                                  // Kopplingstabellens namn
+            joinColumns = @JoinColumn(name = "agare_id"),      // Kolumnen som pekar på den här klassen (Agare)
+            inverseJoinColumns = @JoinColumn(name = "tid_id")  // Kolumnen som pekar på andra sidan (Verkstadstid)
+    )
+    private Set<Verkstadstid> tider = new HashSet<>(); //Inga dubletter. Bättre med JPA Buddy och Hibernate till skillnad från en lista.
+
+    public Agare() {
+    }
+
+    public Agare(String namn, String telefon, String mejl) {
+        this.namn = namn;
+        this.telefon = telefon;
+        this.mejl = mejl;
+    }
+
+    public Integer getId() {
+        return id;
+    }
+
+    public String getNamn() {
+        return namn;
+    }
+
+    public String getTelefon() {
+        return telefon;
+    }
+
+    public String getMejl() {
+        return mejl;
+    }
+
+    public Set<Verkstadstid> getTider() {
+        return tider;
+    }
+
+    @Override
+    public String toString() {
+        return "Agare{" +
+                "id=" + id +
+                ", namn='" + namn + '\'' +
+                ", telefon='" + telefon + '\'' +
+                ", mejl='" + mejl + '\'' +
                 '}';
     }
 }
@@ -990,11 +1115,23 @@ bilverkstad/
         ├── repository/
         │   └── VerkstadstidRepository.java  create, findById, findAll, update, delete, findByVeckodag
         └── model/                       en entitetsklass per tabell
+            ├── Agare.java               @ManyToMany + @JoinTable(name = "bokning")
             ├── Mekaniker.java           @OneToMany(mappedBy = "mekaniker")
             ├── Verkstadstid.java        @ManyToOne till Mekaniker
             ├── Bilmodell.java
             └── Servicetyp.java
 ```
+
+## Arbetsmetod: entiteten först, sedan SQL med JPA Buddy
+
+Nya tabeller (från VG-delen: `agare` och kopplingstabellen `bokning`) tas fram i den här ordningen:
+
+1. **Entiteten först.** Jag skriver Java-klassen med JPA-annoteringarna, t.ex. `@Column(nullable = false)` för NOT NULL, `@Column(unique = true)` för UNIQUE och `@ManyToMany` med `@JoinTable` för kopplingstabellen.
+2. **SQL:en genereras med JPA Buddy.** I IntelliJ används JPA Buddys **Generate DDL by Entities** med MySQL som databas. JPA Buddy skriver `CREATE TABLE` utifrån annoteringarna.
+3. **Granskning.** Den genererade SQL:en jämförs med uppgiften innan den läggs in i `sql/create.sql`: kolumntyper, NOT NULL, UNIQUE, främmande nycklar och kompositnyckeln. CHECK-villkor (som `max_bilar > 0`) skrivs för hand om JPA Buddy inte tar med dem.
+4. **Testdatan** (`INSERT`) skrivs för hand, eftersom JPA Buddy bara genererar tabellerna.
+
+Fördelen är att Java-klassen och tabellen alltid beskriver samma sak: SQL:en kommer från entiteten i stället för att skrivas två gånger.
 
 ## AI-verktyg
 

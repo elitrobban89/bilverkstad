@@ -25,6 +25,19 @@ CREATE TABLE agare (
                        mejl     VARCHAR(100) UNIQUE
 );
 
+CREATE TABLE bokning
+(
+    agare_id INT NOT NULL,
+    tid_id   INT NOT NULL,
+    CONSTRAINT pk_bokning PRIMARY KEY (agare_id, tid_id)
+);
+
+ALTER TABLE bokning
+    ADD CONSTRAINT fk_bokning_on_agare FOREIGN KEY (agare_id) REFERENCES agare (agare_id);
+
+ALTER TABLE bokning
+    ADD CONSTRAINT fk_bokning_on_verkstadstid FOREIGN KEY (tid_id) REFERENCES verkstadstid (tid_id);
+
 CREATE TABLE bilmodell (
                            modell_id INT AUTO_INCREMENT PRIMARY KEY,
                            marke     VARCHAR(50) NOT NULL,
@@ -137,3 +150,14 @@ INSERT INTO verkstadstid (namn, veckodag, starttid, max_bilar, mekaniker_id) VAL
 INSERT INTO verkstadstid (namn, veckodag, starttid, max_bilar, mekaniker_id) VALUES ('Underhållsservice', 'TORSDAG', '13:30:00', 3, 1);
 INSERT INTO verkstadstid (namn, veckodag, starttid, max_bilar, mekaniker_id) VALUES ('Däckbyte', 'FREDAG', '08:00:00', 6, 1);
 INSERT INTO verkstadstid (namn, veckodag, starttid, max_bilar, mekaniker_id) VALUES ('Besiktningskontroll', 'LORDAG', '10:00:00', 4, 1);
+
+-- Bokningar (VG). Läggs sist, eftersom en bokning pekar på både en ägare och en verkstadstid.
+-- Däckbytet på måndag (tid 1) har tre bokningar, så "antal bokningar per tid" visar skillnad.
+-- Sofia (ägare 3) har tre bilar och bokar tre olika tider.
+INSERT INTO bokning (agare_id, tid_id) VALUES (1, 1);  -- Anna:  Däckbyte, måndag 13:00
+INSERT INTO bokning (agare_id, tid_id) VALUES (1, 2);  -- Anna:  Oljebyte, måndag 08:00
+INSERT INTO bokning (agare_id, tid_id) VALUES (2, 1);  -- Erik:  Däckbyte, måndag 13:00
+INSERT INTO bokning (agare_id, tid_id) VALUES (2, 4);  -- Erik:  Bromskontroll, fredag 10:30
+INSERT INTO bokning (agare_id, tid_id) VALUES (3, 1);  -- Sofia: Däckbyte, måndag 13:00
+INSERT INTO bokning (agare_id, tid_id) VALUES (3, 3);  -- Sofia: Basservice, onsdag 09:00
+INSERT INTO bokning (agare_id, tid_id) VALUES (3, 8);  -- Sofia: Elbilsservice, tisdag 10:00 (för EX60:n)

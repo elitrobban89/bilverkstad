@@ -6,6 +6,7 @@
 
     <persistence-unit name="bilverkstad">
         <!-- Entitetsklasserna. Hibernate letar inte upp dem själv, så alla måste stå här. -->
+        <class>se.bilverkstad.model.Agare</class>
         <class>se.bilverkstad.model.Mekaniker</class>
         <class>se.bilverkstad.model.Verkstadstid</class>
         <class>se.bilverkstad.model.Bilmodell</class>
