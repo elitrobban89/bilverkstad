@@ -365,6 +365,20 @@ ORDER BY antal_bokningar DESC, v.tid_id;            -- flest bokningar först
 
 Konfiguration, entiteter, repositoryt och `Main`. Koden är kommenterad så att varje del går att följa.
 
+### Klasserna i korthet
+
+| Klass | Vad den gör | Behöver |
+|---|---|---|
+| `Main` | Startar programmet. Den enda klassen som kan köras (har `main`). Skapar `EntityManagerFactory`, kör alla operationer och skriver ut resultatet. | – |
+| `VerkstadstidRepository` | CRUD för verkstadstider: `create`, `findById`, `findAll`, `update`, `delete`, `findByVeckodag`. | `EntityManagerFactory` från `Main` |
+| `AgareRepository` | Läser alla ägare, bokar en ägare på en tid (`boka`) och visar en ägares tider (`findTiderForAgare`). | `EntityManagerFactory` från `Main` |
+| `Mekaniker` | En rad i tabellen `mekaniker`. Har många tider (`@OneToMany(mappedBy)`). | Registrerad i `persistence.xml` |
+| `Verkstadstid` | En rad i tabellen `verkstadstid`. Hör till en mekaniker (`@ManyToOne`). | Registrerad i `persistence.xml` |
+| `Agare` | En rad i tabellen `agare`. Bokar tider (`@ManyToMany` + `@JoinTable` = tabellen `bokning`). | Registrerad i `persistence.xml` |
+| `Bilmodell`, `Servicetyp` | Rader i verkstadens äldre tabeller. Används inte av `Main`. | Registrerade i `persistence.xml` |
+
+Kedjan är alltid densamma: `Main` skapar `EntityManagerFactory` → ett repository får den i konstruktorn → repositoryts metoder öppnar en `EntityManager` → Hibernate gör om entiteterna till SQL mot MySQL och tillbaka till objekt. Entiteterna och repositoryna är byggstenar utan `main`, så de körs alltid via `Main`.
+
 ### `src/main/resources/META-INF/persistence.xml`
 
 ```xml
