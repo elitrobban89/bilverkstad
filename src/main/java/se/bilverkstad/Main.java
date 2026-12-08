@@ -2,8 +2,10 @@ package se.bilverkstad;
 
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.Persistence;
+import se.bilverkstad.model.Agare;
 import se.bilverkstad.model.Mekaniker;
 import se.bilverkstad.model.Verkstadstid;
+import se.bilverkstad.repository.AgareRepository;
 import se.bilverkstad.repository.VerkstadstidRepository;
 
 import java.time.LocalTime;
@@ -51,6 +53,24 @@ public class Main {
             IO.println("\n--- Ta bort verkstadstiden (delete) ---");
             repo.delete(ny.getId());
             IO.println("Efter delete, findById(" + ny.getId() + "): " + repo.findById(ny.getId())); // null = borta
+
+
+            AgareRepository agareRepo = new AgareRepository(emf);
+            // READ (VG): Skriver ut alla ägare och deras bokade tider
+            IO.println("\n--- Skriv ut alla ägare och deras bokningar");
+            for (Agare agare : agareRepo.findAll()) {
+                IO.println(agare);
+                for (Verkstadstid tid : agareRepo.findTiderForAgare(agare.getId())) {
+                    IO.println("  " + tid);
+                }
+            }
+            // BOKA (VG): Erik bokar Besiktningskontroll
+            IO.println("\n--- BOKA (VG): Erik bokar Besiktningskontroll");
+            agareRepo.boka(2, 14);
+            IO.println("\n--- BOKA (VG): Erik bokar Besiktningskontroll (koll)");
+            for (Verkstadstid tid : agareRepo.findTiderForAgare(2)) {
+                IO.println("  " + tid);
+            }
         } finally {
             emf.close(); // Stänger fabriken och HikariCP-poolen, även om något gick fel
         }

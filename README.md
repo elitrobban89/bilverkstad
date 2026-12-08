@@ -784,17 +784,93 @@ public class VerkstadstidRepository {
 }
 ```
 
+### `src/main/java/se/bilverkstad/repository/AgareRepository.java`
+
+Ägare och bokningar (VG). `boka` hämtar ägaren och tiden i samma `EntityManager` och lägger tiden i ägarens `tider`; vid `commit` skriver Hibernate själv raden i `bokning`. `findTiderForAgare` visar en ägares tider med JPQL (`JOIN a.tider`) och den namngivna parametern `:agareId`.
+
+```java
+package se.bilverkstad.repository;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
+import se.bilverkstad.model.Agare;
+import se.bilverkstad.model.Verkstadstid;
+
+import java.util.List;
+
+// Ägare och deras bokningar (VG). Motsvarar Member i gymuppgiften.
+// Samma mönster som VerkstadstidRepository: egen EntityManager per metod, transaktion bara när något ändras,
+// och em stängs alltid i finally.
+public class AgareRepository {
+
+    // Fabriken som skapar EntityManagers. Skapas en gång i Main och delas här.
+    private final EntityManagerFactory emf;
+
+    public AgareRepository(EntityManagerFactory emf) {
+        this.emf = emf;
+    }
+
+    // READ: hämtar alla ägare
+    public List<Agare> findAll() {
+        EntityManager em = emf.createEntityManager();
+        try {
+            return em.createQuery("SELECT a FROM Agare a", Agare.class).getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    // Bokar en ägare på en verkstadstid (en ny rad i tabellen bokning)
+    // Båda hämtas i samma em, så Hibernate bevakar dem. Vid commit ser Hibernate att ägarens tider
+    // har ändrats och skriver själv INSERT INTO bokning (agare_id, tid_id). Ingen persist eller SQL behövs.
+    public void boka(Integer agareId, Integer tidId) {
+        EntityManager em = emf.createEntityManager();
+        try {
+            em.getTransaction().begin();
+            Agare agare = em.find(Agare.class, agareId);
+            Verkstadstid tid = em.find(Verkstadstid.class, tidId);
+            agare.getTider().add(tid); // Kopplingen läggs till. Set gör att samma tid inte kan bokas två gånger.
+            em.getTransaction().commit();
+        } catch (RuntimeException e) {
+            if (em.getTransaction().isActive()) {
+                em.getTransaction().rollback(); // Något gick fel: ångra allt i transaktionen
+            }
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
+
+    // READ: hämtar alla tider som en ägare har bokat.
+    // JOIN a.tider går via @ManyToMany, så Hibernate använder tabellen bokning själv.
+    // En JPQL-fråga i stället för agare.getTider(): tiderna hämtas lat (LAZY) och skulle laddas först
+    // efter att em stängts, vilket ger LazyInitializationException.
+    public List<Verkstadstid> findTiderForAgare(Integer agareId) {
+        EntityManager em = emf.createEntityManager();
+        try {
+            return em.createQuery("SELECT v FROM Agare a JOIN a.tider v WHERE a.id = :agareId", Verkstadstid.class)
+                    .setParameter("agareId", agareId)
+                    .getResultList();
+        } finally {
+            em.close();
+        }
+    }
+}
+```
+
 ### `src/main/java/se/bilverkstad/Main.java`
 
-Visar alla CRUD-operationer med utskrifter. `Main` skapar en egen testtid, ändrar den och tar sedan bort den, så databasen ser likadan ut efter varje körning.
+Visar alla CRUD-operationer med utskrifter. `Main` skapar en egen testtid, ändrar den och tar sedan bort den. VG-delen läser alla ägare med deras bokningar, bokar Erik på en tid och visar hans tider.
 
 ```java
 package se.bilverkstad;
 
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.Persistence;
+import se.bilverkstad.model.Agare;
 import se.bilverkstad.model.Mekaniker;
 import se.bilverkstad.model.Verkstadstid;
+import se.bilverkstad.repository.AgareRepository;
 import se.bilverkstad.repository.VerkstadstidRepository;
 
 import java.time.LocalTime;
@@ -842,6 +918,24 @@ public class Main {
             IO.println("\n--- Ta bort verkstadstiden (delete) ---");
             repo.delete(ny.getId());
             IO.println("Efter delete, findById(" + ny.getId() + "): " + repo.findById(ny.getId())); // null = borta
+
+
+            AgareRepository agareRepo = new AgareRepository(emf);
+            // READ (VG): Skriver ut alla ägare och deras bokade tider
+            IO.println("\n--- Skriv ut alla ägare och deras bokningar");
+            for (Agare agare : agareRepo.findAll()) {
+                IO.println(agare);
+                for (Verkstadstid tid : agareRepo.findTiderForAgare(agare.getId())) {
+                    IO.println("  " + tid);
+                }
+            }
+            // BOKA (VG): Erik bokar Besiktningskontroll
+            IO.println("\n--- BOKA (VG): Erik bokar Besiktningskontroll");
+            agareRepo.boka(2, 14);
+            IO.println("\n--- BOKA (VG): Erik bokar Besiktningskontroll (koll)");
+            for (Verkstadstid tid : agareRepo.findTiderForAgare(2)) {
+                IO.println("  " + tid);
+            }
         } finally {
             emf.close(); // Stänger fabriken och HikariCP-poolen, även om något gick fel
         }
@@ -1094,9 +1188,48 @@ Efter delete, findById(15): null
 
 Tiden hämtas först i samma `EntityManager` (`remove` fungerar bara på objekt som den hanterar), sedan körs `delete`. Kontrollen med `findById` ger `null`: raden är borta.
 
-### 7. Slut
+### 7. VG: ägare och deras bokningar (`AgareRepository.findAll` + `findTiderForAgare`)
 
-`finally` kör `emf.close()`, som stänger fabriken och anslutningspoolen. Databasen har 14 tider igen, precis som före körningen, så programmet kan köras hur många gånger som helst.
+```
+--- Skriv ut alla ägare och deras bokningar
+Hibernate: select ... from agare a1_0
+Agare{id=1, namn='Anna Svensson', telefon='070-123 45 67', mejl='anna@exempel.se'}
+Hibernate: select ... from agare a1_0 join bokning t1_0 on a1_0.agare_id=t1_0.agare_id join verkstadstid t1_1 on ... where a1_0.agare_id=?
+  Verkstadstid{id=1, namn='Däckbyte', veckodag='MANDAG', starttid=13:00, maxBilar=6}
+  Verkstadstid{id=2, namn='Oljebyte', veckodag='MANDAG', starttid=08:00, maxBilar=4}
+Agare{id=2, namn='Erik Holm', telefon='073-987 65 43', mejl='erik@exempel.se'}
+  Verkstadstid{id=1, namn='Däckbyte', veckodag='MANDAG', starttid=13:00, maxBilar=6}
+  Verkstadstid{id=4, namn='Bromskontroll', veckodag='FREDAG', starttid=10:30, maxBilar=2}
+Agare{id=3, namn='Sofia Lindqvist', telefon='076-555 12 34', mejl='sofia@exempel.se'}
+  Verkstadstid{id=1, namn='Däckbyte', veckodag='MANDAG', starttid=13:00, maxBilar=6}
+  Verkstadstid{id=3, namn='Basservice', veckodag='ONSDAG', starttid=09:00, maxBilar=3}
+  Verkstadstid{id=8, namn='Elbilsservice', veckodag='TISDAG', starttid=10:00, maxBilar=2}
+```
+
+Först hämtas alla ägare, sedan varje ägares tider. JPQL-frågan `SELECT v FROM Agare a JOIN a.tider v WHERE a.id = :agareId` blir två `join` i SQL:en: via kopplingstabellen `bokning` till `verkstadstid`. Tabellen `bokning` nämns aldrig i Java-koden, Hibernate vet om den från `@JoinTable`.
+
+### 8. VG: Erik bokar Besiktningskontroll (`boka`)
+
+```
+--- BOKA (VG): Erik bokar Besiktningskontroll
+Hibernate: select ... from agare a1_0 where a1_0.agare_id=?
+Hibernate: select ... from verkstadstid v1_0 join mekaniker m1_0 ... where v1_0.tid_id=?
+Hibernate: select ... from bokning t1_0 join verkstadstid t1_1 ... where t1_0.agare_id=?
+Hibernate: insert into bokning (agare_id,tid_id) values (?,?)
+
+--- BOKA (VG): Erik bokar Besiktningskontroll (koll)
+  Verkstadstid{id=1, namn='Däckbyte', veckodag='MANDAG', starttid=13:00, maxBilar=6}
+  Verkstadstid{id=4, namn='Bromskontroll', veckodag='FREDAG', starttid=10:30, maxBilar=2}
+  Verkstadstid{id=14, namn='Besiktningskontroll', veckodag='LORDAG', starttid=10:00, maxBilar=4}
+```
+
+`boka(2, 14)` hämtar ägaren och tiden med `em.find` i samma `EntityManager`, och ägarens `tider` laddas när tiden läggs till. Vid `commit` ser Hibernate att setet har en ny tid och skriver själv `insert into bokning`. Eriks tider är nu tre.
+
+Bokningen ligger kvar i databasen. Vid nästa körning finns Besiktningskontroll redan med i steg 7, och `boka` gör ingenting: tiden finns redan i `Set`:et, så ingen `insert` körs (kompositnyckeln hade också stoppat en dubblett). Kör `create.sql` för att börja om från testdatan.
+
+### 9. Slut
+
+`finally` kör `emf.close()`, som stänger fabriken och anslutningspoolen. Tabellen `verkstadstid` har 14 tider igen, precis som före körningen.
 
 ## Projektets filer
 
@@ -1113,7 +1246,8 @@ bilverkstad/
     └── java/se/bilverkstad/
         ├── Main.java                    kör alla CRUD-operationer med utskrifter
         ├── repository/
-        │   └── VerkstadstidRepository.java  create, findById, findAll, update, delete, findByVeckodag
+        │   ├── VerkstadstidRepository.java  create, findById, findAll, update, delete, findByVeckodag
+        │   └── AgareRepository.java         findAll, boka, findTiderForAgare (VG)
         └── model/                       en entitetsklass per tabell
             ├── Agare.java               @ManyToMany + @JoinTable(name = "bokning")
             ├── Mekaniker.java           @OneToMany(mappedBy = "mekaniker")
