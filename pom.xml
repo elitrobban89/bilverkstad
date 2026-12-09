@@ -17,13 +17,13 @@
         <dependency>
             <groupId>org.hibernate.orm</groupId>
             <artifactId>hibernate-core</artifactId>
-            <version>7.4.16.Final</version>
+            <version>7.4.18.Final</version>
         </dependency>
         <!-- Anslutningspool: HikariCP håller några anslutningar öppna och lånar ut dem -->
         <dependency>
             <groupId>org.hibernate.orm</groupId>
             <artifactId>hibernate-hikaricp</artifactId>
-            <version>7.4.16.Final</version>
+            <version>7.4.18.Final</version>
         </dependency>
         <!-- Appen kör mot MySQL i Docker -->
         <dependency>
